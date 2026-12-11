@@ -1,0 +1,9 @@
+{
+  "apdl": "salidas/apdl_20261207_144113_025078",
+  "convergencia": "salidas/convergencia_20261207_144129_550339",
+  "parametrico": "salidas/parametrico_20261207_144157_716149",
+  "fallidos": [],
+  "pruebas": 119,
+  "cumple": 66,
+  "no_cumple": 0
+}

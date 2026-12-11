@@ -1,0 +1,82 @@
+/CLEAR,START
+! Caso base M1: unidades N, mm, MPa; fuerzas hacia -Y.
+! Viga bicapa 2D de ancho comun b=200 mm (madera abajo, hormigon arriba).
+! Hipotesis: estatica lineal, pequenas deformaciones, materiales isotropos
+! constantes (madera con propiedades isotropas efectivas), union perfecta
+! (nodos compartidos en y=300 mm) y sin peso propio (no se define DENS ni ACEL).
+LARGO=5000
+ANCHO=200
+HMAD=300
+HCON=100
+EMAD=10000
+ECON=30000
+NUMAD=0.30
+NUCON=0.20
+CARGAQ=8
+NX=40
+NYM=6
+NYC=2
+/PREP7
+! --- Bloque 1: elemento, espesor y materiales -------------------------------
+ET,1,PLANE182
+KEYOPT,1,1,2          ! formulacion de deformacion mejorada (enhanced strain)
+KEYOPT,1,3,3          ! tension plana con espesor (constante real)
+R,1,ANCHO             ! espesor b = 200 mm para ambas capas
+MP,EX,1,EMAD          ! material 1: madera (isotropa efectiva)
+MP,PRXY,1,NUMAD
+MP,EX,2,ECON          ! material 2: hormigon
+MP,PRXY,2,NUCON
+TYPE,1
+REAL,1
+/INPUT,malla_base,mac
+! --- Bloque 2: apoyos y fuerzas nodales consistentes -----------------------
+! A=(0,0): UX=UY=0 (nodo 1). B=(L,0): UY=0 (nodo NROD). Sin otras restricciones.
+D,1,UX,0
+D,1,UY,0
+D,NROD,UY,0
+! Carga lineal q [N/mm] sobre el borde superior: q*DX por nodo interior y
+! q*DX/2 en los extremos. La fuerza nodal ya representa todo el ancho b.
+FTOT=0
+*DO,II,0,NX
+NID=NYTOT*(NX+1)+II+1
+FV=-CARGAQ*DX
+*IF,II,EQ,0,OR,II,EQ,NX,THEN
+FV=FV/2
+*ENDIF
+F,NID,FY,FV
+FTOT=FTOT+FV
+*ENDDO
+*GET,NEL,ELEM,0,COUNT
+*GET,NND,NODE,0,COUNT
+FINISH
+/SOLU
+! --- Bloque 3: solucion estatica lineal ------------------------------------
+ANTYPE,STATIC
+NLGEOM,OFF
+OUTRES,ALL,ALL
+SOLVE
+FINISH
+/POST1
+SET,LAST
+RSYS,0
+ALLSEL,ALL
+! --- Bloque 4: salidas en nodos de consulta (malla_base.mac) ----------------
+*GET,UMID,NODE,NMID,U,Y     ! UY en (L/2,0)
+*GET,RAY,NODE,1,RF,FY       ! reaccion vertical en A
+*GET,RBY,NODE,NROD,RF,FY    ! reaccion vertical en B
+! SXM y SXC: seleccionar cada material, no promediar a traves de la interfaz.
+ESEL,S,MAT,,1
+NSLE,S
+*GET,SXM,NODE,NPMAD,S,X     ! SX en (L/2,150), solo elementos de madera
+ALLSEL,ALL
+ESEL,S,MAT,,2
+NSLE,S
+*GET,SXC,NODE,NPCON,S,X     ! SX en (L/2,350), solo elementos de hormigon
+ALLSEL,ALL
+*STATUS,UMID
+*STATUS,RAY
+*STATUS,RBY
+*STATUS,SXM
+*STATUS,SXC
+*STATUS,FTOT
+FINISH
